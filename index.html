@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111923">
+  <title>请删掉这个按钮</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app" class="app">
+    <section id="title-screen" class="screen title-screen" aria-label="标题画面">
+      <div class="title-grid" aria-hidden="true"></div>
+      <div class="title-floaters" aria-hidden="true">
+        <div class="floater floater-a"><span>×</span> 确定</div>
+        <div class="floater floater-b">立即优化</div>
+        <div class="floater floater-c">99+</div>
+        <div class="floater floater-d">免费试用</div>
+      </div>
+      <main class="title-wrap">
+        <div class="title-eyebrow">CLEANUP DEPT. <span>/</span> 清理部 · 临时工单系统</div>
+        <h1 class="game-title">
+          <span class="title-line">请删掉</span>
+          <span class="title-line title-line-accent">这个按钮<span class="title-target-dot"></span></span>
+          <span class="title-sticker">待删除</span>
+        </h1>
+        <p class="title-sub">一款关于“安全删除”的烂软件清理游戏</p>
+        <p class="title-lead">每关有三个连续阶段。清除遮挡、处理权限、保住功能，再精准删掉工单指定的按钮。删错可以重来，但每一步都会影响后面的工单。</p>
+        <div class="title-actions">
+          <button id="btn-continue" class="primary-btn" type="button">开始工单</button>
+          <button id="btn-help" class="ghost-btn" type="button">玩法说明</button>
+        </div>
+        <div id="title-progress" class="title-progress" aria-label="章节与关卡进度"></div>
+        <div class="title-footer">
+          <span>3 个章节</span><span class="footer-dot"></span>
+          <span>12 个工单</span><span class="footer-dot"></span>
+          <span>每关 3 阶段</span><span class="footer-dot"></span>
+          <span>单机 · 无联网</span>
+        </div>
+      </main>
+      <div class="title-corner" aria-hidden="true">
+        <span class="corner-label">DANGER</span>
+        <span class="corner-sub">请勿在未备份时清理</span>
+      </div>
+    </section>
+
+    <section id="game-screen" class="screen game-screen hidden" aria-label="游戏画面">
+      <header class="game-header">
+        <div class="brand">
+          <span class="brand-mark" data-icon="eraser" aria-hidden="true"></span>
+          <span class="brand-text">请删掉这个按钮</span>
+          <span class="brand-dept">清理部</span>
+        </div>
+        <div class="header-right">
+          <div id="level-indicator" class="level-indicator"></div>
+          <button id="btn-game-help" class="icon-btn" type="button" aria-label="玩法说明" title="玩法说明"><span data-icon="help" aria-hidden="true"></span></button>
+          <button id="btn-sound" class="icon-btn" type="button" aria-label="切换音效" title="切换音效"><span data-icon="speaker" aria-hidden="true"></span></button>
+          <button id="btn-home" class="icon-btn" type="button" aria-label="返回标题" title="返回标题"><span data-icon="home" aria-hidden="true"></span></button>
+        </div>
+      </header>
+
+      <main class="game-main">
+        <aside id="ticket" class="ticket-panel" aria-label="工单"></aside>
+        <section class="desktop" aria-label="软件窗口">
+          <div class="desktop-topline">
+            <span class="desktop-label">DESKTOP / 正在进行的工作</span>
+            <span id="mode-label" class="mode-label">操作模式</span>
+          </div>
+          <div id="app-window" class="app-window"></div>
+          <div class="desktop-bottomline">
+            <span>左键操作控件</span>
+            <span>·</span>
+            <span>E 切换橡皮擦</span>
+            <span>·</span>
+            <span>Ctrl+Z 撤销</span>
+          </div>
+        </section>
+      </main>
+
+      <footer class="game-toolbar">
+        <div class="tool-group">
+          <button id="btn-eraser" class="tool-btn tool-btn-eraser" type="button" aria-pressed="false">
+            <span class="tool-icon" data-icon="eraser" aria-hidden="true"></span>
+            <span class="tool-copy"><b>橡皮擦</b><small>E</small></span>
+          </button>
+          <button id="btn-undo" class="tool-btn" type="button">
+            <span class="tool-icon" data-icon="undo" aria-hidden="true"></span>
+            <span class="tool-copy"><b>撤销</b><small>Ctrl Z</small></span>
+          </button>
+          <button id="btn-reset" class="tool-btn" type="button">
+            <span class="tool-icon" data-icon="reset" aria-hidden="true"></span>
+            <span class="tool-copy"><b>重置阶段</b><small>R</small></span>
+          </button>
+        </div>
+        <div id="toolbar-hint" class="toolbar-hint">先看工单验收条件，再决定删什么。</div>
+        <div class="toolbar-progress" id="toolbar-progress"></div>
+      </footer>
+    </section>
+
+    <div id="modal-root" class="modal-root hidden" role="presentation"></div>
+    <div id="toast-root" class="toast-root" aria-live="polite"></div>
+    <div id="erase-tip" class="erase-tip hidden" role="tooltip"></div>
+  </div>
+
+  <noscript>
+    <div class="noscript">这个游戏需要启用 JavaScript 才能运行。</div>
+  </noscript>
+
+  <script src="scenes.js" defer></script>
+  <script src="levels.js" defer></script>
+  <script src="levels2.js" defer></script>
+  <script src="levels3.js" defer></script>
+  <script src="game.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+.test/
+.chrome-*/
+.edge-*/
+*.pid
+.gh-auth.ps1
+.gh-token.ps1
