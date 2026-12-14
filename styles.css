@@ -4169,6 +4169,49 @@ body.eraser-mode #app-window .erase-hover.is-protected {
   }
 }
 
+/* 夜班终端：章节识别色与交互状态 */
+.title-screen {background: radial-gradient(ellipse at 72% 30%,#253951,transparent 60%),#101827; overflow:auto; padding:24px 0;}
+.title-grid {background-size:32px 32px; background-image:linear-gradient(#57718a 1px,transparent 1px),linear-gradient(90deg,#57718a 1px,transparent 1px);opacity:.13}
+.title-floaters,.title-corner {display:none}
+.title-screen .title-wrap {width:min(960px,92vw); transform:none}
+.title-screen .game-title {font-size:clamp(62px,min(8.3vw,12vh),108px);line-height:1.02;letter-spacing:-.045em}
+.title-line-accent {color:#ff715c}
+.title-eyebrow {margin-bottom:14px;color:#91f6d7;background:#193449}
+.title-screen .title-lead {max-width:52%;font-size:14px;line-height:1.65;margin:8px 0 16px;color:#c7d9ea}
+.title-screen .title-sub {margin-top:16px}
+.title-screen .title-actions {margin-top:14px}
+.night-art {position:absolute;right:0;top:4%;width:43%;filter:drop-shadow(0 9px 0 #070d1c66);pointer-events:none}
+.steam {animation:steam 2.6s steps(5) infinite}.key-cap{animation:tapKey 3s steps(1) infinite}
+@keyframes steam {to{transform:translateY(-10px);opacity:0}}
+@keyframes tapKey {80%,88%{transform:translateY(3px)} 89%{transform:none}}
+.chapter-row:nth-child(1),.game-screen[data-chapter="1"]{--accent:#ffb859;--ink:#57381e}
+.chapter-row:nth-child(2),.game-screen[data-chapter="2"]{--accent:#67e2bf;--ink:#153d42;--p3:#21464b;--p4:#356264;--p8:#bbd5c8;--p9:#e7f3dc}
+.chapter-row:nth-child(3),.game-screen[data-chapter="3"]{--accent:#c5a1ff;--ink:#3d315e;--p3:#373758;--p4:#534c77;--p8:#c9c7e1;--p9:#f1eaff}
+.chapter-row {border-left:5px solid var(--accent);background:#1c2d40}
+.chapter-row.is-locked {opacity:.84}.chapter-label b {font-size:14px;color:var(--accent)}
+.chapter-label small,.chapter-label span,.chapter-map-head {font-size:10px;color:#bcd0dd}
+.level-tile span,.level-tile b {font-size:12px}.level-tile.is-locked {color:#bac9d7;background:#26374b}
+.title-progress .level-tile:not(:disabled):hover {transform:translate(-1px,-2px);background:var(--accent)}
+.game-screen .desktop {background:linear-gradient(135deg,var(--ink),#111d2c 65%);border-top:3px solid var(--accent)}
+.game-screen .desktop-label,.game-screen .brand-dept {color:var(--accent)}
+.game-screen .ticket-panel:before {background:repeating-linear-gradient(-45deg,var(--accent) 0 9px,var(--ink) 9px 17px)}
+.ticket-panel .ticket-brief {line-height:1.5;font-size:14px;margin:8px 0}
+.ticket-panel .target-card {padding:9px;margin:10px 0}.ticket-panel .cond-item {font-size:13px;line-height:1.35}
+.hint-toggle {width:100%;border:2px dashed var(--ink);background:transparent;color:var(--ink);padding:7px;cursor:pointer;font-weight:bold;margin-top:10px}
+.hint-toggle:hover,.hint-toggle[aria-expanded=true]{background:var(--accent)}
+.ticket-panel .ticket-note{margin:5px 0 12px;font-size:13px}
+button.console-row {width:100%;text-align:left;background:transparent;cursor:pointer;border:0;border-bottom:1px solid #829e98;grid-template-columns:66px 1fr auto;font-size:12px;min-height:35px}
+.console-row-key,.console-row-state,.console-log-line,.console-toggle-copy small,.dual-item-copy small {font-size:11px}
+button.console-row:hover {background:#ffdfa0}button.console-row[aria-pressed=true] {background:#9de3c6;box-shadow:inset 4px 0 #196047}
+.console-audit .console-log-line.is-live{color:#7efbd4}
+.dual-pane:first-child .dual-pane-title{background:#334966;color:#f2f5ff}.dual-pane:last-child .dual-pane-title{background:#513e70;color:#fff0ff}
+.cache-bank {display:flex;gap:6px;padding:10px 6px;border-top:2px dashed #82759b;background:#d2c7e6}
+.cache-bank span {flex:1;text-align:center;font:bold 12px/32px var(--mono);color:#544367}
+.cache-bank button {display:block;width:100%;background:#fff6d7;border:2px solid #302443;box-shadow:2px 2px #302443;color:#302443;cursor:pointer;font:bold 13px/28px var(--mono)}
+.cache-bank button:hover {background:#ffcd79}
+@media(max-height:780px){.title-screen .title-progress{margin-top:15px}.title-screen .title-footer{margin-top:10px}.title-screen .game-title{font-size:clamp(56px,10.8vh,82px)}.title-screen .chapter-row{padding:3px 5px}.night-art{width:39%;top:1%}.title-screen::after{display:none}}
+@media(max-width:800px){.night-art{width:34%}.title-screen .title-lead{max-width:95%}.chapter-label{flex-basis:110px}}
+@media(max-width:560px){.night-art{display:none}.chapter-row{display:block}.chapter-label{margin-bottom:5px}.chapter-levels{display:grid;grid-template-columns:1fr 1fr}}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

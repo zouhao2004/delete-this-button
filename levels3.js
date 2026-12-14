@@ -42,8 +42,38 @@
       mirrors[right] = left;
     });
 
+    // 每组缓存的两个端点共享一条镜像。双端必须同一笔擦除，单端要保住另一侧。
+    const routes = {
+      oldUpdateBtn: [], forceUpgradeBtn: ['LR'], rollbackEntryBtn: ['R','LR'],
+      autoOverwriteBtn: ['L'], keepCloudBtn: ['LR','R'], disconnectSyncBtn: ['L','R','LR'],
+      syncAllBtn: ['R','L'], deleteMirrorBtn: ['LR','L','R'], repairMirrorBtn: ['R','LR','L'],
+      restartNowBtn: ['LR','R'], updateAllBtn: ['L','LR','R'], factoryResetBtn: ['R','LR','L','LR']
+    };
+    const route = routes[config.targetId];
+    const names = ['缓存','索引','补丁','快照'];
+    const directions = {L:'仅左',R:'仅右',LR:'双端同擦'};
+    const ordered = route.length >= 3;
+    const rules = route.map((side,i) => `${names[i]}·${directions[side]}`);
+    route.forEach((side,i) => {
+      for (const end of ['L','R']) {
+        const id = `cache${end}${i}`;
+        mirrors[id] = `cache${end === 'L' ? 'R' : 'L'}${i}`;
+        elements[id] = {label:`${names[i]}（${end === 'L' ? '左' : '右'}端）`,hint:'同步开：双端同擦。同步关：只擦本端。'};
+      }
+    });
+    if (route.length) {
+      config.brief = `${ordered ? '严格按顺序' : '顺序不限'}：${rules.join(' → ')}。单删须保留另一端。`;
+      config.tip = route.map((side,i) => `${side === 'LR' ? '开同步擦任一侧' : '关同步擦'+directions[side].slice(1)+'侧'}${names[i]}`).join('，')+'。最后断开同步，保住目标的镜像。';
+      config.conditions.unshift({label:'缓存清理符合留言',check:c => {
+        const cuts = c.flags.cacheCuts;
+        return cuts.length === route.length && route.every((side,i) => ordered ? cuts[i] === i+side : cuts.includes(i+side));
+      }});
+    }
+    config.conditions.push({label:'同步已断开，镜像安全',check:c => !c.flags[syncFlag]});
     return {
       ...config,
+      cacheNames: names.slice(0,route.length),
+      validCuts: cuts => cuts.every((cut,i) => ordered ? cut === i+route[i] : cut === cut[0]+route[Number(cut[0])]) && new Set(cuts.map(cut => cut[0])).size === cuts.length,
       scene: 'dual',
       sceneData: {
         appName: config.appName,
@@ -64,7 +94,7 @@
       elements,
       mirrors,
       syncFlag,
-      forceFlags: Object.assign({}, config.forceFlags || {}, { [syncFlag]: true }),
+      forceFlags: Object.assign({}, config.forceFlags || {}, { [syncFlag]: true, cacheCuts: [] }),
       actions: {}
     };
   }

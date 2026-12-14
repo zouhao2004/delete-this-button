@@ -89,7 +89,7 @@
         <article class="mail-row ${isRead ? '' : 'is-unread'}" data-el="${rowId}">
           <div class="mail-avatar">${row.glyph}</div>
           <div class="mail-summary">
-            <div class="mail-sender">${row.sender}</div>
+            <div class="mail-sender">${row.sender}${game.flags.snoozedRow === String(row.id) ? ' · 稍后' : ''}${isRead ? ' · 已读' : ''}</div>
             <div class="mail-subject">${row.subject}</div>
           </div>
           <div class="mail-time">${row.time}</div>
@@ -197,7 +197,7 @@
             <div class="classic-toolbar-wrap">
               <div class="classic-toolbar" data-el="classicToolbar">
                 ${targetInToolbar}
-                <button class="btn" type="button" data-el="attachBtn" data-action="attach-file">添加附件</button>
+                <button class="btn" type="button" data-el="attachBtn" data-action="attach-file">${game.flags.attached ? '移除附件' : '添加附件'}</button>
                 <button class="btn" type="button" data-el="draftBtn" data-action="set-flag" data-flag="draftSaved" data-label="保存草稿">保存草稿</button>
                 ${data.showSignature ? `<button class="btn" type="button" data-el="signatureBtn" data-action="set-flag" data-flag="signatureAdded" data-label="添加签名">添加签名</button>` : ''}
                 ${data.showEncrypt ? `<button class="btn" type="button" data-el="encryptBtn" data-action="set-flag" data-flag="encrypted" data-label="加密邮件">加密邮件</button>` : ''}
@@ -237,7 +237,7 @@
             <button class="btn ${game.flags.fileSelected ? '' : 'is-disabled'}" type="button" data-el="restoreBtn" data-action="restore-file">还原</button>
             ${targetInToolbar ? targetButton(stage) : ''}
             <span class="toolbar-spacer"></span>
-            ${data.showBackup ? `<button class="btn" type="button" data-el="binBackupBtn" data-action="set-flag" data-flag="binBackup" data-label="导出回收站备份">${game.flags.binBackup ? '已导出' : '导出备份'}</button>` : ''}
+            ${data.showBackup ? `<button class="btn" type="button" data-el="binBackupBtn" data-action="set-flag" data-flag="binBackup" data-label="导出回收站备份">${game.flags.fullExport ? '整站已导出' : game.flags.fileSelected ? '导出所选' : '导出整站'}</button>` : ''}
             ${stage.targetId === 'emptyBin' ? '' : `<button class="btn btn-quiet" type="button" data-el="emptyBin" data-action="empty-bin">清空回收站（演练）</button>`}
           </div>
           <div class="recycle-list">
@@ -256,7 +256,7 @@
             <div class="safety-icon">${icon('restore')}</div>
             <div class="safety-copy">
               <strong>保留还原点</strong>
-              <small>开启后，删除操作仍可恢复。阶段验收要求此控件保留并开启。</small>
+              <small>${data.showEmergency ? '擦掉开关会锁住当前值，旧还原点不能被关闭。' : '开启后，删除操作仍可恢复。'}</small>
             </div>
             ${switchHtml('restorePointToggle', 'restorePoint', '保留还原点', game)}
           </div>
@@ -388,11 +388,11 @@
     `).join('');
 
     const rowsHtml = (data.rows || []).map((row) => `
-      <div class="console-row">
-        <span class="console-row-key">${row.key}</span>
+      <button type="button" data-action="audit-row" data-arg="${row.key}" class="console-row" aria-pressed="${game.flags.auditTrail.includes(row.key)}">
+        <span class="console-row-key">${game.flags.auditTrail.includes(row.key) ? (game.flags.auditTrail.indexOf(row.key)+1)+' · ' : ''}${row.key}</span>
         <span class="console-row-value">${row.value}</span>
         <span class="console-row-state ${row.warn ? 'is-warn' : ''}">${row.state || 'ACTIVE'}</span>
-      </div>
+      </button>
     `).join('');
 
     return `
@@ -410,8 +410,8 @@
               <div class="console-hero"><div><div class="section-label">${data.heroKicker || 'POLICY / 权限策略'}</div><h3>${data.heroTitle || '管理员权限'}</h3><p>${data.heroText || ''}</p></div><span class="console-count">${data.count || '03 NODES'}</span></div>
               <div class="console-grid">
                 <section class="console-panel"><div class="console-panel-title">策略开关 <span>TOGGLES</span></div>${togglesHtml || '<div class="console-empty">暂无策略开关。</div>'}</section>
-                <section class="console-panel"><div class="console-panel-title">记录 <span>RECORDS</span></div>${rowsHtml || '<div class="console-empty">暂无记录。</div>'}</section>
-                <section class="console-panel console-audit"><div class="console-panel-title">审计日志 <span>LOG</span></div>${(data.log || []).map((line) => `<div class="console-log-line">${line}</div>`).join('')}<div class="console-log-line is-live">> waiting for action...</div></section>
+                <section class="console-panel"><div class="console-panel-title">点击记录签核 <span>${game.flags.auditTrail.length} / ${stage.auditSize}</span></div>${rowsHtml || '<div class="console-empty">暂无记录。</div>'}</section>
+                <section class="console-panel console-audit"><div class="console-panel-title">审计日志 <span>LOG</span></div>${(data.log || []).map((line) => `<div class="console-log-line">${line}</div>`).join('')}<div class="console-log-line is-live">> ${game.flags.auditTrail.join(' → ') || '等待签核'}</div></section>
                 <section class="console-panel console-danger"><div class="console-panel-title">危险操作 <span>DANGER</span></div><p>${data.targetDesc || '删除这个入口前，请确认权限、审计和紧急通道都已准备好。'}</p>${actionsHtml}<div class="console-target-wrap">${targetButton(stage)}</div></section>
               </div>
             </main>
@@ -436,7 +436,11 @@
   function dual(stage, game) {
     const data = stage.sceneData;
     const syncOn = Boolean(game.flags[data.syncFlag || 'syncOn']);
-    const leftItems = (data.leftItems || []).map((item) => dualItem(item, game, stage.targetId, stage)).join('');
+    const cache = end => stage.cacheNames.length ? `<div class="cache-bank">${stage.cacheNames.map((name,i) => {
+      const id = `cache${end}${i}`;
+      return `<span>${game.deleted.has(id) ? '已擦' : `<button type="button" data-el="${id}" data-action="cache-info">${name}</button>`}</span>`;
+    }).join('')}</div>` : '';
+    const leftItems = (data.leftItems || []).map((item) => dualItem(item, game, stage.targetId, stage)).join('') + cache('L');
     const rightItems = (data.rightItems || []).map((item) => dualItem(item, game, stage.targetId, stage)).join('');
     return `
       <div class="window-shell dual-window">
@@ -457,7 +461,7 @@
             </section>
             <section class="dual-pane ${data.rightTone || ''}">
               <div class="dual-pane-title"><span>NEW</span><b>${data.rightTitle || '新版'}</b><small>${data.rightSub || ''}</small></div>
-              ${rightItems}
+              ${rightItems}${cache('R')}
             </section>
           </div>
           <div class="dual-foot"><span>${data.footnote || '同步开启时，删除一个控件会同时删除它的镜像。'}</span><span>${syncOn ? '镜像保护：开启' : '镜像保护：已切断'}</span></div>

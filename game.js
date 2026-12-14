@@ -491,6 +491,9 @@ function startStage(stageIndex, carriedFlags = {}, options = {}) {
   const flags = Object.assign(baseFlags, clone(carriedFlags || {}), clone(stage.forceFlags || {}));
 
   game.stageIndex = stageIndex;
+  game.hintOpen = false;
+  elements.gameScreen.dataset.chapter = level.chapter.id;
+  elements.ticket.scrollTop = elements.appWindow.scrollTop = 0;
   game.flags = flags;
   game.deleted = new Set();
   game.activeTab = stage.initialTab || null;
@@ -503,7 +506,7 @@ function startStage(stageIndex, carriedFlags = {}, options = {}) {
   game.conditionMemory = {};
   game.finished = false;
 
-  save.current = {
+  if (!save.completed.includes(currentLevel().id)) save.current = {
     levelId: level.id,
     stageIndex,
     flags: clone(flags),
@@ -627,8 +630,8 @@ function renderTicket() {
       <div class="cond-head">阶段验收 <span>${okCount}/${states.length}</span></div>
       <ul class="cond-list">${conditionHtml}</ul>
     </div>
-    <div class="ticket-note"><b>阶段备注：</b>${stage.tip}</div>
-    <div class="ticket-stamp">STAGE ${game.stageIndex + 1}</div>
+    <button type="button" class="hint-toggle" aria-expanded="${game.hintOpen}">${game.hintOpen ? '− 收起提示' : '+ 查看同事提示'}　[H]</button>
+    ${game.hintOpen ? `<div class="ticket-note">${stage.tip}</div>` : ''}
     <div class="ticket-punch"></div>
   `;
 }
@@ -660,7 +663,9 @@ function updateToolbar() {
   elements.modeLabel.textContent = eraser ? 'ERASE MODE' : 'OPERATE MODE';
   elements.toolbarHint.innerHTML = eraser
     ? '<b>删除模式：</b>浅黄色虚线框可删除；暗红色斜纹为系统保留。点击目标会结算本阶段。'
-    : (stage.toolbarHint || stage.tip);
+    : (game.levelIndex === 0 && game.stageIndex === 0 ? '先点“稍后提醒”，按 E 擦掉广告贴纸，再擦目标。' :
+      stage.scene === 'console' ? '按留言依次点选记录，再点已签项可回退。H 查看提示。' :
+      stage.scene === 'dual' ? '开同步可双端同擦，关同步只擦一侧。按 E 切换工具。' : '先看工单，再试试软件里的普通操作。卡住时按 H。');
   elements.toolbarProgress.textContent = `${save.completed.length}/${MAX_LEVEL} 关 · 阶段 ${game.stageIndex + 1}/3 · 已删 ${game.deleteCount}`;
 }
 
@@ -756,7 +761,7 @@ function resetStage() {
   game.finished = false;
   eraser = false;
   document.body.classList.remove('eraser-mode');
-  save.current = {
+  if (!save.completed.includes(currentLevel().id)) save.current = {
     levelId: currentLevel().id,
     stageIndex: game.stageIndex,
     flags: clone(game.flags),
@@ -838,6 +843,9 @@ function deleteElement(node) {
 
   pushUndo();
   nodes.forEach(spawnEraseFx);
+  if (/^cache[LR]\d$/.test(id)) {
+    game.flags.cacheCuts.push(id.slice(-1) + (deleteIds.length === 2 ? 'LR' : id[5]));
+  }
   deleteIds.forEach((item) => game.deleted.add(item));
   game.openMenu = null;
   game.deleteCount += deleteIds.length;
@@ -846,6 +854,16 @@ function deleteElement(node) {
   renderLevel();
   playErase();
 
+  if (id.startsWith('cache') && stage.validCuts) {
+    if (!stage.validCuts(game.flags.cacheCuts)) {
+      toast('擦除范围或顺序不符，按 Ctrl+Z 撤回错误步骤。', 'error');
+      playError();
+    } else {
+      toast(`清理成功 ${game.flags.cacheCuts.length}/${stage.cacheNames.length} · 按 E 切回操作模式`, 'good');
+      playReady();
+    }
+    return;
+  }
   if (deleteIds.length > 1) toast('同步开启：镜像控件也被一起删除了。', 'error');
 
   if (!removesTarget) {
@@ -883,7 +901,7 @@ function completeStage() {
   const level = currentLevel();
 
   if (game.stageIndex < level.stages.length - 1) {
-    save.current = {
+    if (!save.completed.includes(currentLevel().id)) save.current = {
       levelId: level.id,
       stageIndex: game.stageIndex + 1,
       flags: clone(game.flags),
@@ -894,7 +912,7 @@ function completeStage() {
     return;
   }
 
-  save.current = null;
+  if (save.current?.levelId === level.id) save.current = null;
   completeLevel();
 }
 
@@ -911,7 +929,7 @@ function completeLevel() {
   if (!save.completed.includes(level.id)) save.completed.push(level.id);
   save.completed.sort((a, b) => a - b);
   save.unlocked = Math.min(MAX_LEVEL, Math.max(save.unlocked, level.id + 1));
-  save.current = null;
+  if (save.current?.levelId === level.id) save.current = null;
   persistSave();
   renderTitle();
   updateHeader();
@@ -1053,7 +1071,7 @@ function showHelp() {
         <div class="help-card"><b>3. 阶段与存档</b><p>每关 3 个阶段。阶段通过后进入下一阶段，权限、备份、同步等状态会保留。</p></div>
         <div class="help-card"><b>4. 随时反悔</b><p><span class="help-key">Ctrl</span>+<span class="help-key">Z</span> 撤销，<span class="help-key">R</span> 重置当前阶段。失败弹窗还可以重置整关。</p></div>
       </div>
-      <p class="modal-note">第 2 章引入权限锁和跨窗口审批；第 3 章引入双版本镜像和同步。目标按钮带“DEL”标签，删除它就会结算当前阶段。</p>
+      <p class="modal-note">按 H 看提示。第二章按留言点记录签核；第三章用同步同时擦除两端，断开后只擦一侧。擦掉 DEL 目标立即验收。</p>
       <div class="modal-actions"><button class="primary-btn" type="button" data-modal-action="close-help">知道了</button></div>
     </div>
   `;
@@ -1134,7 +1152,11 @@ function commonAction(action, node, arg) {
       playClick();
       return true;
     }
-    mutate(() => { game.flags[flag] = true; }, {
+    mutate(() => {
+      game.flags[flag] = true;
+      if (flag === 'signatureAdded' || flag === 'encrypted') game.flags.draftSaved = false;
+      if (flag === 'autoSchedule') game.flags.manualVerified = false;
+    }, {
       message: `已完成：${node.dataset.label || actionLabelForFlag(flag)}。`,
       sound: 'good'
     });
@@ -1172,6 +1194,10 @@ function handleAction(action, arg, node) {
     return;
   }
 
+  if (action === 'cache-info') {
+    toast('按 E 切换橡皮擦。同步开启时同名项会一起消失。');
+    return;
+  }
   if (action === 'blocked-close') {
     toast('关闭请求被工单拦截。请先完成当前阶段。');
     playError();
@@ -1251,6 +1277,8 @@ function eraseTipHtml(node) {
     }
   }
 
+  const peer = stage.mirrors?.[id];
+  if (peer && game.flags[stage.syncFlag]) hint = `同步连带擦除：${stage.elements[peer].label}。`;
   let warning = '';
   if (definition.isTarget || id === stage.targetId) {
     const ready = getConditionStates().every((condition) => condition.ok);
@@ -1333,7 +1361,17 @@ function clearToast() {
    事件
    ========================================================= */
 
+function toggleHint() {
+  if (!game || modalState) return;
+  game.hintOpen = !game.hintOpen;
+  renderTicket();
+  if (game.hintOpen) elements.ticket.scrollTop = elements.ticket.scrollHeight;
+  else elements.ticket.scrollTop = 0;
+  playClick();
+}
+
 function bindEvents() {
+  elements.ticket.addEventListener('click', e => { if (e.target.closest('.hint-toggle')) toggleHint(); });
   elements.btnContinue.addEventListener('click', () => {
     const current = findCurrent();
     if (current) {
@@ -1383,7 +1421,7 @@ function bindEvents() {
     if (action === 'next-level') {
       const next = game ? game.levelIndex + 1 : 0;
       hideModal();
-      if (next < LEVELS.length) startLevel(next, { resume: false });
+      if (next < LEVELS.length) startLevel(next, { resume: true });
       else if (game) showFinal();
       return;
     }
@@ -1434,13 +1472,15 @@ function bindEvents() {
       event.preventDefault();
       const next = game ? game.levelIndex + 1 : 0;
       hideModal();
-      if (next < LEVELS.length) startLevel(next, { resume: false });
+      if (next < LEVELS.length) startLevel(next, { resume: true });
       return;
     }
 
     if (!game || modalState) return;
 
-    if (key === 'e') { event.preventDefault(); toggleEraser(); }
+    if (mod || event.altKey || event.repeat) return;
+    if (key === 'h') { event.preventDefault(); toggleHint(); }
+    else if (key === 'e') { event.preventDefault(); toggleEraser(); }
     else if (key === 'r') { event.preventDefault(); resetStage(); }
     else if (key === 'm') { event.preventDefault(); toggleSound(); }
   });

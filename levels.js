@@ -89,7 +89,7 @@
         playClick();
         return;
       }
-      mutate(() => { game.flags.mailSnoozed = true; }, {
+      mutate(() => { game.flags.mailSnoozed = true; game.flags.snoozedRow = String(arg); }, {
         message: `第 ${arg} 封邮件已移到“稍后处理”。`,
         sound: 'good'
       });
@@ -110,11 +110,10 @@
         playError();
         return;
       }
-      toast('邮件已通过菜单发送（演示）。目标按钮仍然需要被删除。');
-      playSuccess();
+      mutate(() => { game.flags.menuTested = true; }, {message:'菜单发送测试通过，未实际发信。',sound:'good'});
     },
     'attach-file': () => {
-      mutate(() => { game.flags.attached = !game.flags.attached; }, {
+      mutate(() => { game.flags.attached = !game.flags.attached; game.flags.draftSaved = false; }, {
         message: () => game.flags.attached ? '已附加：报告_最终版.docx（演示）。' : '已移除附件。',
         sound: 'toggle'
       });
@@ -145,7 +144,7 @@
   };
 
   const CLEANER_ACTIONS = {
-    'manual-clean': () => { toast('已手动清理 3 个临时文件。目标按钮仍然需要被删除。'); playSuccess(); }
+    'manual-clean': () => mutate(() => { game.flags.manualVerified = true; }, {message:'手动清理测试通过，已清理 3 个临时文件。', sound:'good'})
   };
 
   function addTarget(elements, stage) {
@@ -223,6 +222,16 @@
 
   function composeStage(config) {
     const targetId = config.targetId || 'sendBtn';
+    if (targetId === 'sendBtn') {
+      config.conditions.push(C.flag('menuTested','通过文件菜单试发一次'));
+      config.tip = '关闭兼容模式后，打开“文件”试发。保存草稿后再擦掉工具栏的发送。';
+    } else if (targetId === 'batchSendBtn') {
+      config.conditions.push(C.flag('attached','报告已附在草稿中'));
+      config.tip = '如果草稿没有报告，先添加附件。修改内容会使草稿失效，记得重存。';
+    } else {
+      config.conditions.push({label:'只发正文，不带附件',check:c => !c.flags.attached});
+      config.tip = '再点一次附件键即可移除报告。确认签名、加密后重存草稿。';
+    }
     const stage = {
       ...config,
       scene: 'compose',
@@ -261,6 +270,18 @@
 
   function recycleStage(config) {
     const targetId = config.targetId || 'permanentDelete';
+    if (targetId === 'emptyBin') {
+      config.conditions.push({label:'导出时不得选中文件',check:c => c.flags.fullExport});
+      config.tip = '选中文件只能导出单项。取消勾选后导出整站，最后重新选中文件以保留还原功能。';
+      config.actions = {'set-flag': () => mutate(() => {
+        game.flags.fullExport = !game.flags.fileSelected;
+        game.flags.binBackup = true;
+      }, {message:() => game.flags.fullExport ? '整站备份已导出。' : '只导出了单个文件。'})};
+    }
+    if (targetId === 'deleteRestorePoint') {
+      config.conditions.push({label:'旧还原点开关已锁在开启状态',check:c => c.flags.restorePoint && !c.active('restorePointToggle')});
+      config.tip = '擦掉开关只会锁住当前值。保持旧还原点开启，擦除开关，再处理危险区。';
+    }
     const stage = {
       ...config,
       scene: 'recycle',
@@ -297,6 +318,14 @@
 
   function cleanerStage(config) {
     const targetId = config.targetId || 'oneClickClean';
+    if (targetId === 'autoOptimize') {
+      config.conditions.push(C.flag('manualVerified','计划生效后，手动清理测试通过'));
+      config.tip = '在设置页配置计划，再去清理页点“手动清理”验证。';
+    }
+    if (targetId === 'uninstallCleaner') {
+      config.conditions.push({label:'极速模式关闭且开关已擦除',check:c => !c.flags.fastMode && !c.active('fastModeToggle') && c.active('settingsCard')});
+      config.tip = '用橡皮擦单独擦掉关闭状态的极速开关，防止它自动开启。';
+    }
     const stage = {
       ...config,
       scene: 'cleaner',
@@ -362,7 +391,7 @@
           mailStage({
             title: '逐封清理',
             brief: '更新已推迟，但邮箱还在后台塞满未读邮件。删掉“全部标为已读”，同时保留单封清理能力。',
-            tip: '关闭演示模式；标记 1 封、稍后处理 1 封。未读徽章必须停在 2。',
+            tip: '关闭演示模式，点每封邮件右边的更多菜单。清理部来信标为已读，会员中心的券选稍后处理。选错按 Ctrl+Z。',
             toolbarHint: '关闭演示模式，标记一封、稍后处理一封。',
             initialFlags: { demoMode: true, unread: 3, readRows: [], mailSnoozed: false, mailBackup: false },
             showSnooze: true,
@@ -370,7 +399,7 @@
               C.flag('updateDeferred', '更新仍处于推迟状态'),
               C.singleMark(),
               C.unreadTwo(),
-              C.flag('mailSnoozed', '已有邮件进入稍后处理')
+              {label:'部门来信已读，优惠券留到稍后', check:c => c.flags.readRows.includes('2') && c.flags.snoozedRow === '3' && c.active('row2') && c.active('row3')}
             ]
           }),
           mailStage({

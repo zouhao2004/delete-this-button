@@ -21,8 +21,36 @@
     check: (c) => c.active(id) && Boolean(c.flags[flag])
   });
 
+  // 线索按业务含义编写；记录点击顺序按原始行索引核验。
+  const cases = {
+    deleteOldAdmin: ['谁能在旧管理员离职后接班？找出锁定的应急账户。', [2]],
+    disableExternalLogin: ['先查对外开放的入口，再查待命的内部单点登录。', [0,1]],
+    removeSuperPermission: ['先请双人复核，再找应急接管人，最后核对最高权限持有人。', [1,2,0]],
+    publicShareLink: ['从公开目录出发，找到已经封存的备份。', [0,2]],
+    bulkDownload: ['先核对受限的合同，再查批量流出的压缩包。', [1,0]],
+    inheritPermissions: ['先留应急副本，再确认显式授权，最后查权限扩散源。', [2,1,0]],
+    remoteWipe: ['按失联风险从高到低：离线、远程、办公室。', [2,1,0]],
+    forceRestart: ['查缺少恢复码的设备，再找已就绪的主机。', [2,0]],
+    disableRecovery: ['复核员先签字，再封存离线端，最后核对开放的恢复入口。', [1,2,0]],
+    autoApprove: ['先查无人值守的任务，再核对需要双人签字的例外。', [0,2]],
+    rejectAll: ['先处理被拒的任务，随后解挂，最后才轮到排队的。', [1,2,0]],
+    bypassApproval: ['先查应急人。越权者排在双签人之前。', [2,0,1]]
+  };
+
   function consoleStage(config) {
     const elements = {};
+    const [clue, order] = cases[config.targetId];
+    const answer = order.map(i => config.rows[i].key);
+    config.brief = `审计留言：${clue}`;
+    config.tip = `依次点记录 ${answer.join(' → ')}。${config.tip}`;
+    config.forceFlags = { auditTrail: [] };
+    config.conditions.unshift({label: `按留言签核 ${order.length} 条记录`, check: c => answer.join() === c.flags.auditTrail.join()});
+    config.actions.forEach(item => {
+      const allowed = item.enabled;
+      const reason = item.disabledReason;
+      item.enabled = g => answer.join() === g.flags.auditTrail.join() && (!allowed || allowed(g));
+      item.disabledReason = g => answer.join() !== g.flags.auditTrail.join() ? '先按工单留言，在记录区依次签核。' : reason || '策略条件未满足。';
+    });
     (config.toggles || []).forEach((item) => {
       elements[item.id] = {
         label: item.label,
@@ -48,6 +76,7 @@
     return {
       ...config,
       scene: 'console',
+      auditSize: answer.length,
       sceneData: {
         appName: config.appName,
         tag: config.tag,
@@ -66,7 +95,18 @@
         status: config.status
       },
       elements,
-      actions: {}
+      actions: {
+        'audit-row': ({arg}) => mutate(() => {
+          const trail = game.flags.auditTrail;
+          if (trail.includes(arg)) trail.splice(trail.indexOf(arg));
+          else if (trail.length === order.length) game.flags.auditTrail = [arg];
+          else trail.push(arg);
+        }, { sound: 'toggle', message: () => {
+          const trail = game.flags.auditTrail;
+          if (trail.length < order.length) return `已签 ${trail.length}/${order.length} · 再点已签记录可回退`;
+          return trail.join() === answer.join() ? '顺序正确，操作区已放行。' : '签核顺序不符。重新点第一条，或撤销。';
+        } })
+      }
     };
   }
 
